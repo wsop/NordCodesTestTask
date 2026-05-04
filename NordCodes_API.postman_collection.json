@@ -1,0 +1,1362 @@
+{
+  "info": {
+    "_postman_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+    "name": "NordCodes API",
+    "description": "Коллекция тестов для NordCodes API. Base URL: https://apitests.nyc.wf. Авторизация: admin/qazWSXedc.\nЗафиксированы расхождения спеки и реального поведения (BUG-002, BUG-003).\nЗапуск: newman run NordCodes_API.postman_collection.json -e NordCodes_API.postman_environment.json",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "noauth"
+  },
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.test(\"Response time < 3000ms\", () => {",
+          "    pm.expect(pm.response.responseTime).to.be.below(3000);",
+          "});",
+          "",
+          "if (pm.response.text() && pm.response.text().length > 0) {",
+          "    pm.test(\"Content-Type contains application/json\", () => {",
+          "        pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+          "    });",
+          "}"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "{{baseUrl}}",
+      "type": "string"
+    },
+    {
+      "key": "username",
+      "value": "{{username}}",
+      "type": "string"
+    },
+    {
+      "key": "password",
+      "value": "{{password}}",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "initialBalance",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "expectedBalance",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01. Authorization",
+      "item": [
+        {
+          "name": "Positive",
+          "item": [
+            {
+              "name": "Login - valid credentials",
+              "description": "Успешная авторизация с валидными кредами. Токен сохраняется в переменную коллекции.",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Content-Type", "value": "application/x-www-form-urlencoded" }
+                ],
+                "body": {
+                  "mode": "urlencoded",
+                  "urlencoded": [
+                    { "key": "username", "value": "{{username}}", "type": "text" },
+                    { "key": "password", "value": "{{password}}", "type": "text" }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/authorization",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["authorization"]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();",
+                      "pm.test(\"result = OK\", () => pm.expect(body.result).to.eql(\"OK\"));",
+                      "pm.test(\"token is 32-char hex string\", () => {",
+                      "    pm.expect(body.token).to.be.a(\"string\");",
+                      "    pm.expect(body.token).to.match(/^[0-9A-F]{32}$/);",
+                      "});",
+                      "pm.test(\"balance is a positive number\", () => {",
+                      "    pm.expect(body.balance).to.be.a(\"number\");",
+                      "    pm.expect(body.balance).to.be.above(0);",
+                      "});",
+                      "pm.collectionVariables.set(\"token\", body.token);",
+                      "pm.collectionVariables.set(\"initialBalance\", body.balance);",
+                      "pm.collectionVariables.set(\"expectedBalance\", body.balance);"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Negative",
+          "item": [
+            {
+              "name": "Login - empty username",
+              "description": "Пустой username. Ожидается HTTP 400 и валидационное сообщение.",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Content-Type", "value": "application/x-www-form-urlencoded" }
+                ],
+                "body": {
+                  "mode": "urlencoded",
+                  "urlencoded": [
+                    { "key": "username", "value": "", "type": "text" },
+                    { "key": "password", "value": "{{password}}", "type": "text" }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/authorization",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["authorization"]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                      "const body = pm.response.json();",
+                      "pm.test(\"result = ERROR\", () => pm.expect(body.result).to.eql(\"ERROR\"));",
+                      "pm.test(\"message mentions username blank\", () => {",
+                      "    pm.expect(body.message).to.include(\"username\");",
+                      "    pm.expect(body.message).to.include(\"blank\");",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Login - empty password",
+              "description": "Пустой password. Ожидается HTTP 400 и валидационное сообщение.",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Content-Type", "value": "application/x-www-form-urlencoded" }
+                ],
+                "body": {
+                  "mode": "urlencoded",
+                  "urlencoded": [
+                    { "key": "username", "value": "{{username}}", "type": "text" },
+                    { "key": "password", "value": "", "type": "text" }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/authorization",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["authorization"]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                      "const body = pm.response.json();",
+                      "pm.test(\"result = ERROR\", () => pm.expect(body.result).to.eql(\"ERROR\"));",
+                      "pm.test(\"message mentions password blank\", () => {",
+                      "    pm.expect(body.message).to.include(\"password\");",
+                      "    pm.expect(body.message).to.include(\"blank\");",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Login - wrong password",
+              "description": "Неверный пароль. Ожидается HTTP 403 и result=ERROR.",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Content-Type", "value": "application/x-www-form-urlencoded" }
+                ],
+                "body": {
+                  "mode": "urlencoded",
+                  "urlencoded": [
+                    { "key": "username", "value": "{{username}}", "type": "text" },
+                    { "key": "password", "value": "wrongpass", "type": "text" }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/authorization",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["authorization"]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                      "const body = pm.response.json();",
+                      "pm.test(\"result = ERROR\", () => pm.expect(body.result).to.eql(\"ERROR\"));",
+                      "pm.test(\"message present\", () => pm.expect(body.message).to.be.a(\"string\").and.not.empty);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Login - case-sensitive username (Admin)",
+              "description": "Username с заглавной буквы. API чувствителен к регистру — ожидается HTTP 403.",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Content-Type", "value": "application/x-www-form-urlencoded" }
+                ],
+                "body": {
+                  "mode": "urlencoded",
+                  "urlencoded": [
+                    { "key": "username", "value": "Admin", "type": "text" },
+                    { "key": "password", "value": "{{password}}", "type": "text" }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/authorization",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["authorization"]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                      "const body = pm.response.json();",
+                      "pm.test(\"result = ERROR (username is case-sensitive)\", () => pm.expect(body.result).to.eql(\"ERROR\"));",
+                      "pm.test(\"message present\", () => pm.expect(body.message).to.be.a(\"string\").and.not.empty);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Login - missing username field",
+              "description": "Поле username отсутствует в запросе. Ожидается HTTP 400.",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Content-Type", "value": "application/x-www-form-urlencoded" }
+                ],
+                "body": {
+                  "mode": "urlencoded",
+                  "urlencoded": [
+                    { "key": "password", "value": "{{password}}", "type": "text" }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/authorization",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["authorization"]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                      "const body = pm.response.json();",
+                      "pm.test(\"result = ERROR\", () => pm.expect(body.result).to.eql(\"ERROR\"));",
+                      "pm.test(\"message mentions username blank\", () => {",
+                      "    pm.expect(body.message).to.include(\"username\");",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Login - SQL injection attempt",
+              "description": "SQL-инъекция в поле username. Ожидается отклонение с HTTP 403 — признак параметризованных запросов.",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Content-Type", "value": "application/x-www-form-urlencoded" }
+                ],
+                "body": {
+                  "mode": "urlencoded",
+                  "urlencoded": [
+                    { "key": "username", "value": "admin' OR '1'='1", "type": "text" },
+                    { "key": "password", "value": "anything", "type": "text" }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/authorization",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["authorization"]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 403 — injection not executed\", () => pm.response.to.have.status(403));",
+                      "const body = pm.response.json();",
+                      "pm.test(\"result = ERROR\", () => pm.expect(body.result).to.eql(\"ERROR\"));",
+                      "pm.test(\"no token in response\", () => pm.expect(body.token).to.be.undefined);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Login - JSON Content-Type",
+              "description": "POST с Content-Type: application/json. Сервер возвращает 500 вместо 415 — потенциальный баг обработки неверного Content-Type.",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"username\":\"admin\",\"password\":\"qazWSXedc\"}"
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/authorization",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["authorization"]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 5xx or 4xx on wrong Content-Type\", () => {",
+                      "    pm.expect(pm.response.code).to.be.within(400, 599);",
+                      "});",
+                      "const body = pm.response.json();",
+                      "pm.test(\"result = ERROR\", () => pm.expect(body.result).to.eql(\"ERROR\"));",
+                      "pm.test(\"no token issued on wrong Content-Type\", () => pm.expect(body.token).to.be.undefined);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Login - GET instead of POST",
+              "description": "Метод GET не поддерживается для /authorization. Ожидается HTTP 405.",
+              "request": {
+                "method": "GET",
+                "header": [
+                  { "key": "Accept", "value": "application/json" }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/authorization?username=admin&password=qazWSXedc",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["authorization"],
+                  "query": [
+                    { "key": "username", "value": "admin" },
+                    { "key": "password", "value": "qazWSXedc" }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 405 Method Not Allowed\", () => pm.response.to.have.status(405));",
+                      "const body = pm.response.json();",
+                      "pm.test(\"result = ERROR\", () => pm.expect(body.result).to.eql(\"ERROR\"));",
+                      "pm.test(\"message mentions POST as supported method\", () => {",
+                      "    pm.expect(body.message).to.include(\"POST\");",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02. Transaction",
+      "item": [
+        {
+          "name": "Positive",
+          "item": [
+            {
+              "name": "Withdraw - integer amount",
+              "description": "Позитивный withdraw целой суммы. Спека указывает lowercase action, реально требуется uppercase — BUG-003.",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Content-Type", "value": "application/x-www-form-urlencoded" },
+                  { "key": "X-Api-Key", "value": "{{token}}" }
+                ],
+                "body": {
+                  "mode": "urlencoded",
+                  "urlencoded": [
+                    { "key": "action", "value": "WITHDRAW", "type": "text" },
+                    { "key": "amount", "value": "10", "type": "text" }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/transaction",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["transaction"]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();",
+                      "pm.test(\"result = OK\", () => pm.expect(body.result).to.eql(\"OK\"));",
+                      "const expected = Number(pm.collectionVariables.get(\"expectedBalance\")) - 10;",
+                      "pm.test(\"balance decreased exactly by 10\", () => {",
+                      "    pm.expect(body.balance).to.eql(expected);",
+                      "});",
+                      "pm.collectionVariables.set(\"expectedBalance\", body.balance);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Withdraw - exact balance to zero",
+              "description": "Снятие всего остатка. Pre-request подставляет текущий expectedBalance в amount.",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Content-Type", "value": "application/x-www-form-urlencoded" },
+                  { "key": "X-Api-Key", "value": "{{token}}" }
+                ],
+                "body": {
+                  "mode": "urlencoded",
+                  "urlencoded": [
+                    { "key": "action", "value": "WITHDRAW", "type": "text" },
+                    { "key": "amount", "value": "{{expectedBalance}}", "type": "text" }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/transaction",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["transaction"]
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const balance = pm.collectionVariables.get(\"expectedBalance\");",
+                      "pm.request.body.urlencoded.upsert({key: \"amount\", value: String(balance)});"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();",
+                      "pm.test(\"result = OK\", () => pm.expect(body.result).to.eql(\"OK\"));",
+                      "pm.test(\"balance is zero after full withdraw\", () => {",
+                      "    pm.expect(body.balance).to.eql(0);",
+                      "});",
+                      "pm.collectionVariables.set(\"expectedBalance\", body.balance);"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Negative (validation)",
+          "item": [
+            {
+              "name": "Withdraw - lowercase action",
+              "description": "action=withdraw (lowercase). API принимает только WITHDRAW — BUG-003: расхождение спеки и реализации.",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Content-Type", "value": "application/x-www-form-urlencoded" },
+                  { "key": "X-Api-Key", "value": "{{token}}" }
+                ],
+                "body": {
+                  "mode": "urlencoded",
+                  "urlencoded": [
+                    { "key": "action", "value": "withdraw", "type": "text" },
+                    { "key": "amount", "value": "10", "type": "text" }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/transaction",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["transaction"]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 400 — lowercase action rejected (BUG-003)\", () => pm.response.to.have.status(400));",
+                      "const body = pm.response.json();",
+                      "pm.test(\"result = ERROR\", () => pm.expect(body.result).to.eql(\"ERROR\"));",
+                      "pm.test(\"message mentions invalid action\", () => {",
+                      "    pm.expect(body.message).to.include(\"action\");",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Withdraw - missing action",
+              "description": "Поле action отсутствует. Ожидается HTTP 400 с указанием допустимых значений.",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Content-Type", "value": "application/x-www-form-urlencoded" },
+                  { "key": "X-Api-Key", "value": "{{token}}" }
+                ],
+                "body": {
+                  "mode": "urlencoded",
+                  "urlencoded": [
+                    { "key": "amount", "value": "10", "type": "text" }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/transaction",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["transaction"]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                      "const body = pm.response.json();",
+                      "pm.test(\"result = ERROR\", () => pm.expect(body.result).to.eql(\"ERROR\"));",
+                      "pm.test(\"message mentions action null\", () => {",
+                      "    pm.expect(body.message).to.include(\"action\");",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Withdraw - unsupported action (deposit)",
+              "description": "action=deposit — не поддерживается. Ожидается HTTP 400 с перечислением допустимых action.",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Content-Type", "value": "application/x-www-form-urlencoded" },
+                  { "key": "X-Api-Key", "value": "{{token}}" }
+                ],
+                "body": {
+                  "mode": "urlencoded",
+                  "urlencoded": [
+                    { "key": "action", "value": "deposit", "type": "text" },
+                    { "key": "amount", "value": "10", "type": "text" }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/transaction",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["transaction"]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                      "const body = pm.response.json();",
+                      "pm.test(\"result = ERROR\", () => pm.expect(body.result).to.eql(\"ERROR\"));",
+                      "pm.test(\"message mentions invalid action\", () => {",
+                      "    pm.expect(body.message).to.include(\"action\");",
+                      "    pm.expect(body.message).to.include(\"deposit\");",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Withdraw - missing amount",
+              "description": "Поле amount отсутствует. Ожидается HTTP 400.",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Content-Type", "value": "application/x-www-form-urlencoded" },
+                  { "key": "X-Api-Key", "value": "{{token}}" }
+                ],
+                "body": {
+                  "mode": "urlencoded",
+                  "urlencoded": [
+                    { "key": "action", "value": "WITHDRAW", "type": "text" }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/transaction",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["transaction"]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                      "const body = pm.response.json();",
+                      "pm.test(\"result = ERROR\", () => pm.expect(body.result).to.eql(\"ERROR\"));",
+                      "pm.test(\"message mentions amount null\", () => {",
+                      "    pm.expect(body.message).to.include(\"amount\");",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Withdraw - amount = 0",
+              "description": "Нулевая сумма. API возвращает OK и не меняет баланс — спорное поведение, ожидается ERROR.",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Content-Type", "value": "application/x-www-form-urlencoded" },
+                  { "key": "X-Api-Key", "value": "{{token}}" }
+                ],
+                "body": {
+                  "mode": "urlencoded",
+                  "urlencoded": [
+                    { "key": "action", "value": "WITHDRAW", "type": "text" },
+                    { "key": "amount", "value": "0", "type": "text" }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/transaction",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["transaction"]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200 envelope\", () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();",
+                      "pm.test(\"API rejects zero amount (zero transaction is meaningless)\", () => {",
+                      "    pm.expect(body.result, \"zero amount should not be accepted\").to.eql(\"ERROR\");",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Withdraw - negative amount",
+              "description": "Отрицательная сумма УВЕЛИЧИВАЕТ баланс — критический баг BUG-001: фактически deposit через withdraw.",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Content-Type", "value": "application/x-www-form-urlencoded" },
+                  { "key": "X-Api-Key", "value": "{{token}}" }
+                ],
+                "body": {
+                  "mode": "urlencoded",
+                  "urlencoded": [
+                    { "key": "action", "value": "WITHDRAW", "type": "text" },
+                    { "key": "amount", "value": "-100", "type": "text" }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/transaction",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["transaction"]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200 envelope\", () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();",
+                      "pm.test(\"API rejects negative amount (BUG-001)\", () => {",
+                      "    // Negative withdraw увеличивает баланс — это BUG-001 (неограниченное пополнение).",
+                      "    pm.expect(body.result, \"negative amount must not be accepted (BUG-001)\").to.eql(\"ERROR\");",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Withdraw - non-numeric amount",
+              "description": "amount=abc — нечисловое значение. Ожидается HTTP 400. Сообщение раскрывает Java-типы (minor).",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Content-Type", "value": "application/x-www-form-urlencoded" },
+                  { "key": "X-Api-Key", "value": "{{token}}" }
+                ],
+                "body": {
+                  "mode": "urlencoded",
+                  "urlencoded": [
+                    { "key": "action", "value": "WITHDRAW", "type": "text" },
+                    { "key": "amount", "value": "abc", "type": "text" }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/transaction",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["transaction"]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                      "const body = pm.response.json();",
+                      "pm.test(\"result = ERROR\", () => pm.expect(body.result).to.eql(\"ERROR\"));",
+                      "pm.test(\"message mentions amount conversion failure\", () => {",
+                      "    pm.expect(body.message).to.include(\"amount\");",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Withdraw - amount > balance",
+              "description": "Сумма превышает баланс. Ожидается HTTP 402 и result=ERROR с сообщением 'Not enough money'.",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Content-Type", "value": "application/x-www-form-urlencoded" },
+                  { "key": "X-Api-Key", "value": "{{token}}" }
+                ],
+                "body": {
+                  "mode": "urlencoded",
+                  "urlencoded": [
+                    { "key": "action", "value": "WITHDRAW", "type": "text" },
+                    { "key": "amount", "value": "999999999", "type": "text" }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/transaction",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["transaction"]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 402 (insufficient funds)\", () => pm.response.to.have.status(402));",
+                      "const body = pm.response.json();",
+                      "pm.test(\"result = ERROR\", () => pm.expect(body.result).to.eql(\"ERROR\"));",
+                      "pm.test(\"message = Not enough money\", () => {",
+                      "    pm.expect(body.message).to.include(\"Not enough money\");",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Withdraw - decimal amount",
+              "description": "Дробная сумма (0.01). API принимает только целые числа (BigDecimal 0 знаков). Ожидается HTTP 400.",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Content-Type", "value": "application/x-www-form-urlencoded" },
+                  { "key": "X-Api-Key", "value": "{{token}}" }
+                ],
+                "body": {
+                  "mode": "urlencoded",
+                  "urlencoded": [
+                    { "key": "action", "value": "WITHDRAW", "type": "text" },
+                    { "key": "amount", "value": "0.01", "type": "text" }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/transaction",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["transaction"]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 400 — decimal amount rejected\", () => pm.response.to.have.status(400));",
+                      "const body = pm.response.json();",
+                      "pm.test(\"result = ERROR\", () => pm.expect(body.result).to.eql(\"ERROR\"));",
+                      "pm.test(\"message mentions out of bounds\", () => {",
+                      "    pm.expect(body.message).to.include(\"amount\");",
+                      "    pm.expect(body.message).to.include(\"out of bounds\");",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Negative (auth)",
+          "item": [
+            {
+              "name": "Withdraw - no X-Api-Key",
+              "description": "Запрос без заголовка X-Api-Key. Ожидается HTTP 401.",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Content-Type", "value": "application/x-www-form-urlencoded" }
+                ],
+                "body": {
+                  "mode": "urlencoded",
+                  "urlencoded": [
+                    { "key": "action", "value": "WITHDRAW", "type": "text" },
+                    { "key": "amount", "value": "10", "type": "text" }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/transaction",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["transaction"]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                      "const body = pm.response.json();",
+                      "pm.test(\"result = ERROR\", () => pm.expect(body.result).to.eql(\"ERROR\"));",
+                      "pm.test(\"message mentions missing or invalid API Key\", () => {",
+                      "    pm.expect(body.message).to.include(\"Missing or invalid API Key\");",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Withdraw - invalid X-Api-Key",
+              "description": "X-Api-Key содержит заведомо неверный токен. Ожидается HTTP 401.",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Content-Type", "value": "application/x-www-form-urlencoded" },
+                  { "key": "X-Api-Key", "value": "{{invalidToken}}" }
+                ],
+                "body": {
+                  "mode": "urlencoded",
+                  "urlencoded": [
+                    { "key": "action", "value": "WITHDRAW", "type": "text" },
+                    { "key": "amount", "value": "10", "type": "text" }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/transaction",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["transaction"]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                      "const body = pm.response.json();",
+                      "pm.test(\"result = ERROR\", () => pm.expect(body.result).to.eql(\"ERROR\"));",
+                      "pm.test(\"message mentions missing or invalid API Key\", () => {",
+                      "    pm.expect(body.message).to.include(\"Missing or invalid API Key\");",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03. Logout",
+      "item": [
+        {
+          "name": "Positive",
+          "item": [
+            {
+              "name": "Logout - valid token",
+              "description": "Успешный логаут. По спеке GET, фактически принимает только POST — см. BUG-002.",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "X-Api-Key", "value": "{{token}}" }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/logout",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["logout"]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();",
+                      "pm.test(\"result = OK\", () => pm.expect(body.result).to.eql(\"OK\"));",
+                      "pm.test(\"no extra fields in logout response\", () => {",
+                      "    pm.expect(Object.keys(body)).to.have.lengthOf(1);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Negative",
+          "item": [
+            {
+              "name": "Logout - no X-Api-Key",
+              "description": "Запрос без токена. Ожидается HTTP 401.",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Accept", "value": "application/json" }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/logout",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["logout"]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                      "const body = pm.response.json();",
+                      "pm.test(\"result = ERROR\", () => pm.expect(body.result).to.eql(\"ERROR\"));",
+                      "pm.test(\"message mentions missing or invalid API Key\", () => {",
+                      "    pm.expect(body.message).to.include(\"Missing or invalid API Key\");",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Logout - invalid X-Api-Key",
+              "description": "Неверный токен при логауте. Ожидается HTTP 401.",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "X-Api-Key", "value": "{{invalidToken}}" }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/logout",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["logout"]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                      "const body = pm.response.json();",
+                      "pm.test(\"result = ERROR\", () => pm.expect(body.result).to.eql(\"ERROR\"));",
+                      "pm.test(\"message mentions missing or invalid API Key\", () => {",
+                      "    pm.expect(body.message).to.include(\"Missing or invalid API Key\");",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Logout - GET method (per spec)",
+              "description": "GET /logout согласно спеке. Реально возвращает 405 — BUG-002: метод в спеке указан неверно.",
+              "request": {
+                "method": "GET",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "X-Api-Key", "value": "{{token}}" }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/logout",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["logout"]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 405 — GET not supported for /logout (BUG-002)\", () => pm.response.to.have.status(405));",
+                      "const body = pm.response.json();",
+                      "pm.test(\"result = ERROR\", () => pm.expect(body.result).to.eql(\"ERROR\"));",
+                      "pm.test(\"message mentions POST as supported method\", () => {",
+                      "    pm.expect(body.message).to.include(\"POST\");",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04. E2E",
+      "item": [
+        {
+          "name": "Re-login (refresh token)",
+          "description": "Получение свежего токена перед E2E-сценарием. Перезаписывает token и expectedBalance.",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/x-www-form-urlencoded" }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "username", "value": "{{username}}", "type": "text" },
+                { "key": "password", "value": "{{password}}", "type": "text" }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/authorization",
+              "host": ["{{baseUrl}}"],
+              "path": ["authorization"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"result = OK\", () => pm.expect(body.result).to.eql(\"OK\"));",
+                  "pm.test(\"token is 32-char hex string\", () => {",
+                  "    pm.expect(body.token).to.match(/^[0-9A-F]{32}$/);",
+                  "});",
+                  "pm.collectionVariables.set(\"token\", body.token);",
+                  "pm.collectionVariables.set(\"expectedBalance\", body.balance);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "E2E: Withdraw #1",
+          "description": "E2E шаг 1: снятие 100. Спека lowercase, реально uppercase — BUG-003.",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/x-www-form-urlencoded" },
+              { "key": "X-Api-Key", "value": "{{token}}" }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "action", "value": "WITHDRAW", "type": "text" },
+                { "key": "amount", "value": "100", "type": "text" }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/transaction",
+              "host": ["{{baseUrl}}"],
+              "path": ["transaction"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"result = OK\", () => pm.expect(body.result).to.eql(\"OK\"));",
+                  "const expected = Number(pm.collectionVariables.get(\"expectedBalance\")) - 100;",
+                  "pm.test(\"balance decreased by 100\", () => {",
+                  "    pm.expect(body.balance).to.eql(expected);",
+                  "});",
+                  "pm.collectionVariables.set(\"expectedBalance\", body.balance);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "E2E: Withdraw #2",
+          "description": "E2E шаг 2: снятие 200.",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/x-www-form-urlencoded" },
+              { "key": "X-Api-Key", "value": "{{token}}" }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "action", "value": "WITHDRAW", "type": "text" },
+                { "key": "amount", "value": "200", "type": "text" }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/transaction",
+              "host": ["{{baseUrl}}"],
+              "path": ["transaction"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"result = OK\", () => pm.expect(body.result).to.eql(\"OK\"));",
+                  "const expected = Number(pm.collectionVariables.get(\"expectedBalance\")) - 200;",
+                  "pm.test(\"balance decreased by 200\", () => {",
+                  "    pm.expect(body.balance).to.eql(expected);",
+                  "});",
+                  "pm.collectionVariables.set(\"expectedBalance\", body.balance);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "E2E: Withdraw #3",
+          "description": "E2E шаг 3: снятие 300.",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/x-www-form-urlencoded" },
+              { "key": "X-Api-Key", "value": "{{token}}" }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "action", "value": "WITHDRAW", "type": "text" },
+                { "key": "amount", "value": "300", "type": "text" }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/transaction",
+              "host": ["{{baseUrl}}"],
+              "path": ["transaction"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"result = OK\", () => pm.expect(body.result).to.eql(\"OK\"));",
+                  "const expected = Number(pm.collectionVariables.get(\"expectedBalance\")) - 300;",
+                  "pm.test(\"balance decreased by 300\", () => {",
+                  "    pm.expect(body.balance).to.eql(expected);",
+                  "});",
+                  "pm.collectionVariables.set(\"expectedBalance\", body.balance);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "E2E: Logout",
+          "description": "E2E логаут. По спеке GET, фактически принимает только POST — BUG-002.",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "X-Api-Key", "value": "{{token}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/logout",
+              "host": ["{{baseUrl}}"],
+              "path": ["logout"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"result = OK\", () => pm.expect(body.result).to.eql(\"OK\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "E2E: Withdraw after logout (must fail)",
+          "description": "Попытка транзакции с инвалидированным токеном. Токен после logout должен быть отклонён.",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/x-www-form-urlencoded" },
+              { "key": "X-Api-Key", "value": "{{token}}" }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "action", "value": "WITHDRAW", "type": "text" },
+                { "key": "amount", "value": "10", "type": "text" }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/transaction",
+              "host": ["{{baseUrl}}"],
+              "path": ["transaction"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401 — token invalidated after logout\", () => pm.response.to.have.status(401));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Auth error after logout\", () => {",
+                  "    pm.expect(body.result).to.eql(\"ERROR\");",
+                  "});",
+                  "pm.test(\"message confirms invalid key\", () => {",
+                  "    pm.expect(body.message).to.include(\"Missing or invalid API Key\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
